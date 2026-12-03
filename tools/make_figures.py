@@ -22,7 +22,7 @@ from labjudge.score import metrics, read_verdicts  # noqa: E402
 from labjudge.sheet import BG, INK, SOFT, _font  # noqa: E402
 
 DATA = Path("data/simset/dev")
-RUN = Path("results/simset_dev/verdicts_LiquidAI__LFM3-VL-2B-MLX-8bit_think_after.jsonl")  # best zero-shot model
+RUN = Path("results/simset_dev/verdicts_mlx-community__Qwen3.5-4B-4bit_after.jsonl")  # the zero-shot model, last frame
 TRAINED = Path("results/simset_dev/verdicts_frozen__fine-logreg_after.jsonl")  # the linear probe
 OUT = Path("docs/img/pass_and_fail.jpg")
 ## chore, kind of the failing scene, short column title

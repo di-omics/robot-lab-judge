@@ -3,19 +3,19 @@
 [![ci](https://github.com/di-omics/robot-lab-judge/actions/workflows/ci.yml/badge.svg)](https://github.com/di-omics/robot-lab-judge/actions/workflows/ci.yml)
 
 **Status: simulation only.** A vision judge looks at the camera pictures of a robot lab chore and says PASS or FAIL.
-This repo measures how often it is right, and climbs one step at a time. So far, on 475 scenes: 3 small
-open-weight models asked zero-shot, and a linear probe that tests whether the pictures hold the answer at all. The
-best zero-shot model scores 0.65 balanced accuracy and is at a coin flip on every plate chore. The probe, fitted
-on scenes from the same simulator, reaches 0.95. So the pictures hold the answer, and the zero-shot models do not
-read it. The probe is a test, not a judge: it has seen this camera, this lighting and these chores, and it drops
-to between 0.70 and 0.81 when the pictures are lightly compressed, shifted by 3 pixels, or both.
+This repo measures how often it is right, and climbs one step at a time. So far, on 475 scenes: a small
+open-weight model asked zero-shot, and a linear probe that tests whether the pictures hold the answer at all. The
+zero-shot model says PASS to most scenes, failed or not, and scores about a coin flip (0.47 to 0.51 balanced
+accuracy). The probe, fitted on scenes from the same simulator, reaches 0.95. So the pictures hold the answer, and
+the zero-shot model does not read it. The probe is a test, not a judge: it has seen this camera, this lighting and
+these chores, and it drops to between 0.70 and 0.81 when the pictures are lightly compressed, shifted by 3
+pixels, or both.
 
 ![4 chores, each with a scene that passes above a scene that fails](docs/img/pass_and_fail.jpg)
 
-*Top camera, zoomed in. Under each column: balanced accuracy on that chore, where 0.50 is a coin flip. The 2
-chores on the left are easy to name from above. The 2 on the right are not: a seated plate covers its tray, and a
-squared stack of 2 plates looks like 1 plate. The zero-shot model misses those. A linear probe fitted on scenes
-from the same simulator does not.*
+*Top camera, zoomed in. Under each column: balanced accuracy on that chore, where 0.50 is a coin flip. The
+zero-shot model is at a coin flip or below it on all 4. A linear probe fitted on scenes from the same simulator
+is not.*
 
 ## What this is
 
@@ -41,8 +41,8 @@ Written and run by AI models under the author's direction. No person has reviewe
 
 | Step | Judge | Dev balanced accuracy | Status |
 |---|---|---|---|
-| 1 | Small open-weight models, zero-shot, last frame | 0.47 to 0.65 | done |
-| 2 | The same models, first and last frame | 0.50 to 0.64 | done |
+| 1 | A small open-weight model, zero-shot, last frame | 0.47 | done |
+| 2 | The same model, first and last frame | 0.51 | done |
 | 3 | A linear probe on frozen vision features, fitted in the same simulator | 0.89 to 0.95 | done: a test of the pictures, not a judge |
 | 4 | A small model fine-tuned on the train scenes | | not started |
 | 5 | Frontier models, zero-shot | | not started |
@@ -60,11 +60,7 @@ Dev split of the scene set: 475 scenes of 10 chores, 283 true passes and 192 tru
 <!-- BEGIN BOARD -->
 | Zero-shot judge | Frames | Says PASS on true passes | False passes | Balanced accuracy | Seconds per scene |
 |---|---|---|---|---|---|
-| `LiquidAI/LFM3-VL-2B-MLX-8bit`, thinking on | last | 121 of 283 (37-49%) | 25 of 192 (9-19%) | 0.65 | 9.9 |
-| `LiquidAI/LFM3-VL-2B-MLX-8bit`, thinking on | first + last | 187 of 283 (60-72%) | 67 of 192 (28-42%) | 0.64 | 13.2 |
 | `mlx-community/Qwen3.5-4B-4bit` | first + last | 283 of 283 (99-100%) | 190 of 192 (96-100%) | 0.51 | 1.9 |
-| `LiquidAI/LFM2.5-VL-450M-MLX-bf16` | first + last | 0 of 283 (0-1%) | 0 of 192 (0-2%) | 0.50 | 0.24 |
-| `LiquidAI/LFM2.5-VL-450M-MLX-bf16` | last | 0 of 283 (0-1%) | 0 of 192 (0-2%) | 0.50 | 0.14 |
 | `mlx-community/Qwen3.5-4B-4bit` | last | 234 of 283 (78-87%) | 170 of 192 (83-93%) | 0.47 | 1.1 |
 | always PASS (reference) | - | 283 of 283 (99-100%) | 192 of 192 (98-100%) | 0.50 | - |
 | always FAIL (reference) | - | 0 of 283 (0-1%) | 0 of 192 (0-2%) | 0.50 | - |
@@ -83,67 +79,47 @@ Linear probes, fitted on the train scenes of the same simulator. A test of the p
   zoomed crops of it. `fine-change` reads the patches that changed most between the first and last frame. The dev
   split was predicted once per row. A probe answers 1 question: do the pictures hold the answer? It is not a
   judge for new settings. Details and checks: [`results/frozen/report.md`](results/frozen/report.md).
-- **How the zero-shot models were run.** MLX builds on an Apple M5 laptop, 1 fixed prompt, temperature 0, no
+- **How the zero-shot model was run.** An MLX build on an Apple M5 laptop, 1 fixed prompt, temperature 0, no
   examples. The prompt is in [`labjudge/prompts.py`](labjudge/prompts.py). The judge sees the top camera view over
   both wrist views.
-- **Thinking.** LFM3-VL-2B was run with thinking on, its default. With thinking off, 30 of its 59 replies on an
-  [earlier set](docs/first-look.md) were not PASS or FAIL. Qwen3.5-4B was run with thinking off: with thinking on
-  it did not finish within 2048 tokens on 25 of 59 takes of that earlier set.
-- **These are small, quantized builds with 1 prompt.** The numbers say how these builds do on this task with this
-  prompt. They do not rank the model families.
-- **False passes.** The best zero-shot model waves through 25 of 192 failed scenes. Adding the first frame raises
-  that to 67 of 192, for about the same balanced accuracy. The probe waves through 10 of 192.
+- **Thinking.** Qwen3.5-4B was run with thinking off. With thinking on, it did not finish within 2048 tokens on 25
+  of 59 takes of an [earlier set](docs/first-look.md).
+- **This is a small, quantized build with 1 prompt.** The numbers say how this build does on this task with this
+  prompt, not how the model family does.
+- **False passes.** The zero-shot model waves through 170 of 192 failed scenes with the last frame, and 190 of 192
+  with the first and last frame. The probe waves through 10 of 192.
 
 All verdicts, with each model's full reply, are in [`results/simset_dev/`](results/simset_dev/). More cuts (by kind
 of failure, by distance) are in [`results/simset_dev/breakdown.md`](results/simset_dev/breakdown.md).
 
-## The finding so far: the pictures hold the answer, and the zero-shot models do not read it
+## The finding so far: the pictures hold the answer, and the zero-shot model does not read it
 
-Balanced accuracy chore by chore, for the best zero-shot model (LFM3-VL-2B, thinking on) and the linear probe
-(`fine-logreg`):
+Balanced accuracy chore by chore, for the zero-shot model (Qwen3.5-4B) and the linear probe (`fine-logreg`):
 
 <!-- BEGIN BY CHORE -->
 | Chore | True passes | True fails | Zero-shot, last frame | Zero-shot, first + last frame | Linear probe, last frame |
 |---|---|---|---|---|---|
-| `sort_by_cap` | 37 | 11 | 0.91 | 0.91 | 1.00 |
-| `bottle_to_shelf` | 38 | 10 | 0.81 | 0.85 | 0.91 |
-| `tubes_to_rack` | 31 | 16 | 0.76 | 0.78 | 0.97 |
-| `tubes_to_waste` | 39 | 9 | 0.69 | 0.94 | 1.00 |
-| `stack_tip_boxes` | 23 | 25 | 0.52 | 0.61 | 0.92 |
-| `plate_to_hotel_bottom` | 26 | 18 | 0.50 | 0.44 | 0.95 |
-| `plate_to_hotel_top` | 27 | 21 | 0.50 | 0.52 | 1.00 |
-| `unstack_plate` | 19 | 29 | 0.48 | 0.44 | 0.85 |
-| `plate_to_tray` | 20 | 28 | 0.46 | 0.36 | 1.00 |
-| `stack_plates` | 23 | 25 | 0.44 | 0.28 | 0.88 |
+| `bottle_to_shelf` | 38 | 10 | 0.50 | 0.50 | 0.91 |
+| `plate_to_hotel_top` | 27 | 21 | 0.50 | 0.50 | 1.00 |
+| `sort_by_cap` | 37 | 11 | 0.50 | 0.59 | 1.00 |
+| `stack_tip_boxes` | 23 | 25 | 0.50 | 0.50 | 0.92 |
+| `tubes_to_rack` | 31 | 16 | 0.50 | 0.50 | 0.97 |
+| `tubes_to_waste` | 39 | 9 | 0.50 | 0.50 | 1.00 |
+| `unstack_plate` | 19 | 29 | 0.50 | 0.50 | 0.85 |
+| `plate_to_hotel_bottom` | 26 | 18 | 0.31 | 0.50 | 0.95 |
+| `plate_to_tray` | 20 | 28 | 0.29 | 0.50 | 1.00 |
+| `stack_plates` | 23 | 25 | 0.26 | 0.50 | 0.88 |
 <!-- END BY CHORE -->
 
-The zero-shot model is good where the result is easy to name from above: tubes in a tray, a bottle on a platform,
-tubes in a rack. It is at a coin flip, or below it, on every chore that handles a plate.
-
-Its saved reasoning says why. A keyword count over the reasoning text for the 8 clean, passing scenes of each
-chore ([the counts and the exact patterns](results/simset_dev/reasoning_keywords.md)):
-
-<!-- BEGIN KEYWORDS -->
-| Chore | Clean scenes | Judged FAIL | Its reasoning speaks of | In |
-|---|---|---|---|---|
-| `stack_plates` | 8 | 8 of 8 | a single plate | 8 of 8 |
-| `plate_to_tray` | 8 | 8 of 8 | no tray, or the plate is not on a tray | 7 of 8 |
-| `unstack_plate` | 8 | 8 of 8 | - | - |
-| `plate_to_hotel_top` | 8 | 8 of 8 | - | - |
-| `plate_to_hotel_bottom` | 8 | 8 of 8 | - | - |
-| `stack_tip_boxes` | 8 | 5 of 8 | - | - |
-<!-- END KEYWORDS -->
-
-A squared stack of 2 plates looks like 1 plate from above, and a seated plate covers its tray.
-
-Showing it the first frame as well helps where the start makes the change obvious: binning used tubes goes from
-0.69 to 0.94. It does not help the plate chores. On stacked plates it then does worse than a coin flip: it says
-PASS on 1 of 23 true passes and on 12 of 25 true fails. The likely reason is the same one turned around. A sloppy
-stack shows 2 plates, which reads as stacked. A neat stack shows 1, which reads as nothing done.
+With the last frame, the zero-shot model says PASS to every scene of 7 of the 10 chores, failed or not, which
+scores exactly 0.50. On 3 plate chores (`stack_plates`, `plate_to_tray`, `plate_to_hotel_bottom`) it does worse
+than a coin flip: it says PASS more often on the failed scenes than on the passing ones, for example on 2 of 23
+true passes and 14 of 25 true fails of `stack_plates`. With the first frame as well, it says PASS on 473 of the
+475 scenes.
 
 So is the answer in these pixels at all? Yes. A logistic regression on frozen features of the same top view scores
 0.85 to 1.00 on the 6 plate and tip box chores (last column of the table). The camera shows enough. The zero-shot
-models do not use it.
+model does not use it.
 
 What the probe does and does not show:
 
@@ -173,8 +149,8 @@ The same saved probe on dev pictures that were changed a little, with no refit
 | `fine-logreg` | all | 475 | 338 of 475 | 210 of 283 (69-79%) | 65 of 192 (27-41%) | 0.70 |
 <!-- END FRAGILE -->
 
-`none` checks the script against the saved verdicts. The zero-shot models have not been run on the changed
-pictures yet, so this table is not a comparison with them.
+`none` checks the script against the saved verdicts. The zero-shot model has not been run on the changed
+pictures yet, so this table is not a comparison with it.
 
 ## The scene set
 
@@ -223,7 +199,7 @@ Judging needs Apple silicon, [uv](https://docs.astral.sh/uv/) and the model in t
 
 ```
 uv sync
-HF_HUB_OFFLINE=1 uv run python -m labjudge judge --model LiquidAI/LFM2.5-VL-450M-MLX-bf16 \
+HF_HUB_OFFLINE=1 uv run python -m labjudge judge --model mlx-community/Qwen3.5-4B-4bit \
     --data data/simset/dev --results results/simset_dev --conditions after before_after
 ```
 

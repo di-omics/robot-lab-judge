@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from labjudge.score import metrics, prop, read_verdicts, trivial  # noqa: E402
 
 DEV = ROOT / "results" / "simset_dev"
-BEST = "LiquidAI__LFM3-VL-2B-MLX-8bit_think"  # the run the by-chore table shows
+BEST = "mlx-community__Qwen3.5-4B-4bit"  # the zero-shot run the by-chore table shows
 FRAMES = {"after": "last", "before_after": "first + last"}
 
 
@@ -79,57 +79,13 @@ def by_chore() -> str:
     return "\n".join(out)
 
 
-APOS = "['" + chr(8217) + "]"  # a plain or a curly apostrophe, spelled so that this file stays ASCII
-
-## What the best judge's reasoning says on clean scenes. Patterns are matched on the lower-cased thinking text.
-KEYWORDS = (
-    ("stack_plates", "a single plate", r"only one|single plate|one plate|a single|just one"),
-    ("plate_to_tray", "no tray, or the plate is not on a tray",
-     r"no (black )?tray|not on (any|a|the) (black )?tray|(don" + APOS + r"t|do not|cannot|can" + APOS
-     + r"t) see a (black )?tray"),
-    ("unstack_plate", "", ""),
-    ("plate_to_hotel_top", "", ""),
-    ("plate_to_hotel_bottom", "", ""),
-    ("stack_tip_boxes", "", ""),
-)
-
-
-def keywords() -> str:
-    import json
-    import re
-
-    manifest = ROOT / "data" / "simset" / "dev" / "manifest.jsonl"
-    clean = {json.loads(x)["take_id"] for x in manifest.read_text().splitlines()
-             if x.strip() and json.loads(x)["kind"] == "clean"}
-    _, rows = read_verdicts(DEV / f"verdicts_{BEST}_after.jsonl")
-    out = ["| Chore | Clean scenes | Judged FAIL | Its reasoning speaks of | In |", "|---|---|---|---|---|"]
-    for task, words, pattern in KEYWORDS:
-        mine = [r for r in rows if r["task"] == task and r["take_id"] in clean]
-        failed = sum(r["verdict"] == "FAIL" for r in mine)
-        hits = sum(bool(re.search(pattern, r["reply"].split("</think>")[0].lower())) for r in mine) if pattern else None
-        out.append(f"| `{task}` | {len(mine)} | {failed} of {len(mine)} | {words or '-'} "
-                   f"| {f'{hits} of {len(mine)}' if pattern else '-'} |")
-    return "\n".join(out)
-
-
-def keywords_file() -> str:
-    lines = ["# What the best judge says on clean plate scenes", "",
-             "Run: `LiquidAI/LFM3-VL-2B-MLX-8bit`, thinking on, last frame, dev split. A clean scene is one where",
-             "every prop is where the chore's oracle left it, so it passes. The patterns are matched on the",
-             "lower-cased thinking text of each reply. Made by `tools/update_readme.py`.", "", keywords(), "",
-             "Patterns:", ""]
-    lines += [f"- `{task}`: `{pattern.encode('ascii', 'backslashreplace').decode()}`" for task, _, pattern in KEYWORDS
-              if pattern]
-    return "\n".join(lines) + "\n"
-
-
 def fragile() -> str:
     """The table of results/frozen/perturbed.md, as written by tools/probe_perturbed.py (it needs the model)."""
     text = (ROOT / "results" / "frozen" / "perturbed.md").read_text()
     return "\n".join(x for x in text.splitlines() if x.startswith("|"))
 
 
-TABLES = {"BOARD": board, "BY CHORE": by_chore, "KEYWORDS": keywords, "FRAGILE": fragile}
+TABLES = {"BOARD": board, "BY CHORE": by_chore, "FRAGILE": fragile}
 
 
 def fill(text: str) -> str:
@@ -145,16 +101,14 @@ def fill(text: str) -> str:
 
 def main() -> None:
     readme = ROOT / "README.md"
-    notes = DEV / "reasoning_keywords.md"
     old = readme.read_text()
     new = fill(old)
     if "--check" in sys.argv:
-        if new != old or not notes.exists() or notes.read_text() != keywords_file():
+        if new != old:
             raise SystemExit("README.md tables do not match the saved verdicts; run tools/update_readme.py")
         print("README.md tables match the saved verdicts")
         return
     readme.write_text(new)
-    notes.write_text(keywords_file())
     print("README.md tables rewritten" if new != old else "README.md tables already up to date")
 
 

@@ -1,7 +1,7 @@
 # The first look: recorded takes
 
-Before the scene set existed, the same judges were tried on recorded robot attempts. This page keeps that record.
-It is an early pipeline check on takes that were already seen while the simulation was being built. The
+Before the scene set existed, the same kind of judge was tried on recorded robot attempts. This page keeps that
+record. It is an early pipeline check on takes that were already seen while the simulation was being built. The
 [scene set](scene-set.md) replaced it as the place where numbers come from.
 
 ## What was judged
@@ -19,8 +19,8 @@ the 2 wrist cameras below. The banner prints the stage count and the word DONE. 
 answer for free. So `extract` cuts the banner away before any judge sees a frame, and the tests fail if a judged
 picture still holds banner rows.
 
-The uncropped frame was kept as a control, never as a result. With the banner left in, 7 of the 59 replies of the
-reasoning model quoted the banner's step count, and all 7 were right. The leak is real, so the crop stays.
+The uncropped frame was kept as a control, never as a result. With the banner left in, 4 of the 59 verdicts of
+Qwen3.5-4B changed. The crop stays.
 
 ## Conditions
 
@@ -30,19 +30,14 @@ reasoning model quoted the banner's step count, and all 7 were right. The leak i
 
 ## What came out
 
-The full table is [`results/first_look/board.md`](../results/first_look/board.md). The main lines, last frame:
+The full table is [`results/first_look/board.md`](../results/first_look/board.md). The main line, last frame:
 
 | Judge | Says PASS on true passes | False passes | Balanced accuracy |
 |---|---|---|---|
-| `LiquidAI/LFM3-VL-2B-MLX-8bit`, thinking on | 4 of 10 | 3 of 49 | 0.67 |
-| `LiquidAI/LFM2.5-VL-450M-MLX-bf16` | 3 of 10 | 2 of 49 | 0.63 |
 | `mlx-community/Qwen3.5-4B-4bit` | 10 of 10 | 47 of 49 | 0.52 |
 
-With only 10 passes these 3 rows are within noise of each other. Two things from this look held up later:
-
-- The small Liquid model's 3 caught passes were all `rack_carry` or `tube_handover`. On the scene set, which
-  leaves those 2 chores out, it answers FAIL on every scene.
-- LFM3-VL-2B with thinking off is not usable for this: 30 of 59 replies were not PASS or FAIL.
+It says PASS to almost every take, and it did much the same on the scene set. With thinking on, it did not finish
+within 2048 tokens on 25 of the 59 takes.
 
 ## What this look does not mean
 
